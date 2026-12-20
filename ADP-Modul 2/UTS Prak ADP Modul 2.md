@@ -418,9 +418,9 @@ Perhitungan dilakukan berdasarkan timestamp aktual pada log.
 
 Rumus:
 
-\\[ t\_{\text{respons}}=t\_{\text{ACK}\uparrow}-t\_{\text{SEND}} \\]
+t_respons = t_ACK↑ - t_SEND
 
-\\[ t\_{\text{ACK ditahan}}=t\_{\text{ACK}\downarrow}-t\_{\text{ACK}\uparrow} \\]
+t_ACK ditahan = t_ACK↓ - t_ACK↑
 
 **Tabel 7. Waktu hasil pengukuran**
 
