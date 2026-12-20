@@ -321,7 +321,7 @@ lepas ACK setelah VALID padam.
 **Status:** LULUS
 
 #### Video Pengujian Skenario 1-3: 
-<iframe width="560" height="315" src="https://youtu.be/M3m9PVGsp3E" ...></iframe>
+[![YouTube Video](https://img.youtube.com/vi/M3m9PVGsp3E/maxresdefault.jpg)](https://youtu.be/M3m9PVGsp3E)
 
 ### 6.4 Skenario 4 — SEND ditekan saat WAIT_ACK
 
