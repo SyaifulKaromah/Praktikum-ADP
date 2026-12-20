@@ -246,7 +246,10 @@ lepas ACK setelah VALID padam.
 [6793 ms] STATE -> IDLE
 ```
 
-**Pengamatan:** [ISI: apakah empat fase muncul berurutan? byte di LED sesuai 3CH? berapa ms respons ACK?]
+**Pengamatan:**
+Berdasarkan log Serial Monitor, proses handshaking empat fase berjalan sesuai urutan. Pengirim mengirimkan data `3CH` dengan nilai biner `00111100` pada waktu 5731 ms dan mengaktifkan DATA VALID. Selanjutnya, ACK diterima pada 6782 ms sehingga DATA VALID kembali LOW. Setelah ACK dilepas pada 6784 ms, sistem berpindah ke COMPLETE dan menampilkan pesan SENT pada 6788 ms. Sistem kemudian kembali ke IDLE pada 6793 ms.
+
+Byte `3CH` memiliki empat bit bernilai 1, yaitu b5, b4, b3, dan b2. Dengan demikian, LED data yang seharusnya menyala adalah D7, D6, D5, dan D4. Respons ACK tercatat sebesar **1051 ms setelah pengiriman data**.
 
 **Status:** LULUS
 
@@ -286,7 +289,10 @@ lepas ACK setelah VALID padam.
 [11695 ms] STATE -> IDLE
 ```
 
-**Pengamatan:** [ISI: selisih waktu SEND ke ACK = ... ms; apakah ada perubahan LED selama menunggu?]
+**Pengamatan:** 
+Berdasarkan log, data `A5H` dengan biner `10100101` dikirim pada 9964 ms. ACK diterima pada 11683 ms, sehingga waktu respons penerima adalah 1719 ms atau sekitar 1,72 detik. Selama menunggu ACK, program mempertahankan transaksi dalam kondisi WAIT_ACK. Setelah ACK diterima, DATA VALID diturunkan dan sistem menunggu ACK dilepas pada 11684 ms.
+
+Transaksi berhasil diselesaikan dengan pesan SENT pada 11688 ms dan kembali ke IDLE pada 11695 ms. Berdasarkan mekanisme program, byte tidak ditulis ulang selama WAIT_ACK sehingga nilai data tetap dipertahankan. Namun, kestabilan LED secara visual tetap dibuktikan melalui Gambar 7 dan Gambar 8.
 
 **Status:** LULUS
 
@@ -316,7 +322,12 @@ lepas ACK setelah VALID padam.
 [17504 ms] STATE -> IDLE
 ```
 
-**Pengamatan:** [ISI: selisih waktu SEND ke TIMEOUT = ... ms (harus ≈ 3000 ms); apa kondisi LED setelah timeout?]
+**Pengamatan:** 
+Data `F0H` dengan nilai biner `11110000` dikirim pada 14498 ms dan sistem memasuki WAIT_ACK pada 14499 ms. Karena tombol ACK tidak ditekan, pengirim terus menunggu hingga batas waktu tercapai.
+
+Pada 17498 ms, sistem berpindah ke TIMEOUT dan menampilkan pesan bahwa transaksi tidak dianggap berhasil. Selisih waktu antara pengiriman data dan TIMEOUT adalah **3000 ms**, sesuai dengan konfigurasi batas waktu program. Setelah itu, sistem kembali ke IDLE pada 17504 ms.
+
+Tidak terdapat pesan SENT pada transaksi tersebut. Hal ini menunjukkan bahwa sistem mampu mendeteksi kegagalan penerimaan dan tidak menyatakan data berhasil dikirim ketika ACK tidak diterima. Pengosongan bus dan kondisi LED setelah timeout perlu didukung oleh bukti visual.
 
 **Status:** LULUS
 
@@ -338,7 +349,11 @@ https://github.com/user-attachments/assets/519dfd88-5b31-4b9c-9b7e-4ff4fd422b52
 [47344 ms] SEND diabaikan: transaksi sedang berjalan (WAIT_ACK).
 ```
 
-**Pengamatan:** [ISI: apakah byte di LED berubah? byte apa yang sedang dikirim?]
+**Pengamatan:** 
+Pada 45777 ms, pengirim mengirimkan data `F0H` dengan nilai biner `11110000` dan memasuki WAIT_ACK pada 45778 ms. Ketika tombol SEND ditekan kembali pada 47344 ms, sistem menampilkan pesan `SEND diabaikan: transaksi sedang berjalan (WAIT_ACK)`.
+
+Hal ini menunjukkan bahwa sistem menolak permintaan pengiriman baru ketika transaksi sebelumnya belum selesai. Data yang sedang dikirim tetap dipertahankan dan tidak dilakukan pengiriman byte baru. Dengan demikian, mekanisme penguncian transaksi mencegah penimpaan data selama proses menunggu ACK.
+
 
 **Status:** LULUS
 
@@ -370,7 +385,12 @@ https://github.com/user-attachments/assets/da1a538c-3ac9-4973-b869-fc182ca81013
 [69598 ms] STATE -> WAIT_ACK
 ```
 
-**Pengamatan:** [ISI: byte berikutnya adalah ...; apakah transaksi baru hanya bisa dimulai setelah ACK dilepas?]
+**Pengamatan:** 
+Pada transaksi pertama, data `F0H` dikirim pada 64347 ms dan ACK diterima pada 65649 ms. Setelah ACK dilepas pada 65748 ms, sistem menyelesaikan transaksi dengan status SENT pada waktu yang sama dan kembali ke IDLE pada 65753 ms.
+
+Selanjutnya, pada 69597 ms, pengirim berhasil memulai transaksi baru dengan data `3CH` dan memasuki WAIT_ACK pada 69598 ms. Hal ini membuktikan bahwa sistem dapat menerima transaksi berikutnya setelah siklus handshaking sebelumnya selesai.
+
+Urutan tersebut menunjukkan bahwa pelepasan ACK merupakan tahap penting sebelum pengirim dapat memulai transaksi baru. Byte yang dikirim pada transaksi berikutnya adalah `3CH` (`00111100`).
 
 **Status:** LULUS
 
@@ -382,35 +402,47 @@ https://github.com/user-attachments/assets/3852a18d-7d23-4c95-8bbe-91a141c08e20
 
 **Tabel 6. Rekap pengujian**
 
-| No | Kondisi pengujian | Perilaku yang diharapkan | Hasil / bukti | Status |
-|:---:|---|---|---|:---:|
-| 1 | Data 3CH; ACK segera | Byte diterima; empat fase berjalan | ![Skenario 1](https://github.com/user-attachments/assets/72582dad-2229-4352-ba0d-378998d1948f) ![Log](https://github.com/user-attachments/assets/d4087744-5abb-4fe8-bc15-c75cd2cecbf5) | LULUS |
-| 2 | Data A5H; ACK terlambat ±2 dtk | Byte dan VALID tidak berubah | ![Awal](https://github.com/user-attachments/assets/a51bfcd9-49df-4d2b-8f59-73a72e5e5cef) ![Menunggu](https://github.com/user-attachments/assets/cfd3f05e-baff-492f-8d08-2e66bddb53d1) ![Log](https://github.com/user-attachments/assets/e15aad5d-42de-4bf8-a81d-eeecbf4b64c1) | LULUS |
-| 3 | Data F0H; tanpa ACK >3 dtk | TIMEOUT dan kembali IDLE | ![WAIT ACK](https://github.com/user-attachments/assets/a1518c53-3ee3-4595-aa1f-a51d6f72ca54) ![TIMEOUT](https://github.com/user-attachments/assets/67ffa3d8-57b9-458a-9e1b-88b214f8b806) | LULUS |
-| 4 | SEND saat WAIT_ACK | Byte tidak tertimpa | ![SEND diabaikan](https://github.com/user-attachments/assets/b6faabe8-d3fd-40b4-8125-6383aba5c8e9) | LULUS |
-| 5 | ACK kembali tidak aktif | Transaksi berikutnya dapat dimulai | ![Transaksi berikutnya](https://github.com/user-attachments/assets/9f6751f9-b24e-4b24-806e-b7f35b33d966) | LULUS |
+| No. | Kondisi pengujian       | Perilaku yang diharapkan                     | Hasil / bukti                                                   | Status |
+| --- | ----------------------- | -------------------------------------------- | --------------------------------------------------------------- | ------ |
+| 1   | Data 3CH; ACK segera    | Byte diterima dan empat fase berjalan        | ACK diterima 1051 ms setelah SEND; transaksi SENT               | LULUS  |
+| 2   | Data A5H; ACK terlambat | Byte dan VALID dipertahankan selama menunggu | ACK diterima setelah 1719 ms; transaksi SENT                    | LULUS  |
+| 3   | Data F0H; tanpa ACK     | TIMEOUT dan kembali IDLE                     | TIMEOUT tepat 3000 ms; transaksi tidak dianggap berhasil        | LULUS  |
+| 4   | SEND saat WAIT_ACK      | Byte tidak tertimpa                          | SEND diabaikan pada 47344 ms ketika WAIT_ACK                    | LULUS  |
+| 5   | ACK kembali tidak aktif | Transaksi berikutnya dapat dimulai           | F0H selesai, IDLE, kemudian 3CH berhasil memulai transaksi baru | LULUS  |
 
 ### 6.7 Pengukuran Waktu dan Diagram Waktu Hasil Percobaan
 
 Penanda waktu diambil dari log Serial Monitor (satuan ms, resolusi `millis()`).
 
+Perhitungan dilakukan berdasarkan timestamp aktual pada log.
+
+Rumus:
+
+\\[ t\_{\text{respons}}=t\_{\text{ACK}\uparrow}-t\_{\text{SEND}} \\]
+
+\\[ t\_{\text{ACK ditahan}}=t\_{\text{ACK}\downarrow}-t\_{\text{ACK}\uparrow} \\]
+
 **Tabel 7. Waktu hasil pengukuran**
 
-| Skenario | t SEND (VALID↑) | t ACK↑ (dan VALID↓) | t ACK↓ (dilepas) | Respons penerima (ACK↑ − SEND) | Lama ACK ditahan (ACK↓ − ACK↑) |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| 1 (3CH) | [ISI] ms | [ISI] ms | [ISI] ms | [ISI] ms | [ISI] ms |
-| 2 (A5H) | [ISI] ms | [ISI] ms | [ISI] ms | [ISI] ms | [ISI] ms |
+| Skenario | t SEND  | t ACK↑   | t ACK↓   | Respons penerima | ACK ditahan |
+| -------- | ------- | -------- | -------- | ---------------- | ----------- |
+| 1 (3CH)  | 5731 ms | 6782 ms  | 6784 ms  | 1051 ms          | 2 ms        |
+| 2 (A5H)  | 9964 ms | 11683 ms | 11684 ms | 1719 ms          | 1 ms        |
 
-| Skenario | t SEND | t TIMEOUT | Selisih |
-|:---:|:---:|:---:|:---:|
-| 3 (F0H) | [ISI] ms | [ISI] ms | [ISI] ms (target ≈ 3000 ms) |
+PENGUKURAN TIMEOUT SKENARIO 3
 
-> **Catatan:** pada program, fase 2 (ACK↑) dan fase 3 (VALID↓) terjadi dalam satu iterasi `loop()` sehingga keduanya tercatat pada penanda waktu yang sama. Pada diagram waktu, VALID turun segera setelah ACK naik (selisih jauh lebih kecil dari 1 ms).
+| Skenario | t SEND   | t TIMEOUT | Selisih |
+| -------- | -------- | --------- | ------- |
+| 3 (F0H)  | 14498 ms | 17498 ms  | 3000 ms |
+
+> **Catatan:** Waktu ACK ditahan pada tabel merupakan selisih timestamp antara ACK diterima dan ACK dilepas. Angka tersebut tidak menunjukkan keseluruhan durasi penekanan tombol secara fisik dengan presisi tinggi, karena pencatatan menggunakan `millis()`.
 
 Diagram waktu hasil percobaan (Gambar 15) disajikan pada **Bab 7.1**, dibuat dari nilai pada Tabel 7.
 
 ### 6.8 Pembahasan Umum
-[ISI: 1–2 paragraf. Bandingkan hasil dengan harapan di Bab 4.4. Bahas apakah semua skenario berjalan sesuai rancangan, apa yang paling mudah salah saat menekan tombol ACK, dan batasan simulasi: tombol ACK adalah penerima manual sehingga waktu respons bergantung pada operator.]
+Berdasarkan lima skenario pengujian, sistem handshaking empat fase berhasil menjalankan mekanisme komunikasi sesuai rancangan. Pada Skenario 1 dan 2, pengiriman data berhasil diselesaikan setelah penerima memberikan ACK. Pada Skenario 3, sistem mampu mendeteksi tidak adanya respons dalam waktu 3000 ms dan berpindah ke TIMEOUT tanpa menyatakan transaksi berhasil. Skenario 4 menunjukkan bahwa permintaan SEND ketika transaksi masih berlangsung dapat diabaikan sehingga byte yang sedang dikirim tidak tertimpa. Sementara itu, Skenario 5 membuktikan bahwa transaksi baru dapat dimulai setelah ACK dilepas dan sistem kembali ke IDLE.
+
+Hasil pengukuran menunjukkan waktu respons ACK sebesar 1051 ms pada Skenario 1 dan 1719 ms pada Skenario 2. Perbedaan ini terjadi karena respons penerima dilakukan secara manual menggunakan tombol, sehingga waktunya bergantung pada operator. Salah satu hal yang perlu diperhatikan adalah ketepatan urutan penekanan dan pelepasan tombol ACK. Jika ACK dilepas sebelum DATA VALID turun, tahapan handshaking dapat tidak berjalan sesuai prosedur yang diharapkan. Secara keseluruhan, simulasi membuktikan bahwa mekanisme handshaking dapat mengoordinasikan pengiriman data meskipun pengirim dan penerima memiliki waktu respons berbeda.
 
 ---
 
@@ -438,20 +470,29 @@ ACK    : ____________________/-----------------------\_______
 
 > **SLOT SS 12 — Diagram waktu hasil percobaan.** Gambar diagram waktu (DATA, DATA VALID, ACK) dari **satu transaksi sukses** berdasarkan Tabel 7 (boleh digambar tangan, di aplikasi gambar, atau dibuat dari tabel). Beri nomor 1–4 pada empat perubahan sinyal dan tuliskan nilai waktunya (ms).
 
-![Gambar 15. Diagram waktu hasil percobaan (transaksi sukses)](gambar/12_diagram_waktu_hasil.png)
 
+```
+Waktu (ms)  5731                  6782    6784
+              |                     |       |
+FASE          1                     2,3     4
+
+DATA        XXX|====== 3CH ========|XXXXXXXXX
+VALID       ___|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|_________
+ACK         _______________________|‾‾‾‾‾‾‾|___
+```
 **Gambar 15.** Diagram waktu hasil percobaan untuk satu transaksi sukses (Skenario [ISI: 1 atau 2]).
 
 **Empat perubahan sinyal:**
 
-| No | Perubahan sinyal | Pelaku | Makna | Waktu hasil percobaan |
-|:---:|---|---|---|:---:|
-| 1 | DATA VALID naik (0 → 1) | Pengirim | Byte di bus sudah sah dan stabil | [ISI] ms |
-| 2 | ACK naik (0 → 1) | Penerima | Byte sudah dibaca | [ISI] ms |
-| 3 | DATA VALID turun (1 → 0) | Pengirim | Pengirim tahu byte diterima, menarik klaim datanya | [ISI] ms (sama dengan perubahan 2, beda di bawah 1 ms) |
-| 4 | ACK turun (1 → 0) | Penerima | Penerima siap menerima transaksi berikutnya | [ISI] ms |
+| No. | Perubahan sinyal         | Pelaku   | Makna                                       | Waktu   |
+| --- | ------------------------ | -------- | ------------------------------------------- | ------- |
+| 1   | DATA VALID naik (0 → 1)  | Pengirim | Byte sudah tersedia dan stabil              | 5731 ms |
+| 2   | ACK naik (0 → 1)         | Penerima | Byte sudah dibaca                           | 6782 ms |
+| 3   | DATA VALID turun (1 → 0) | Pengirim | Pengirim mengetahui byte diterima           | 6782 ms |
+| 4   | ACK turun (1 → 0)        | Penerima | Penerima siap menerima transaksi berikutnya | 6784 ms |
 
-**Perbandingan:** [ISI: apakah Diagram 2 sesuai Diagram 1? Sebutkan perbedaan, misalnya selisih waktu antara perubahan 1 dan 2 bergantung pada kecepatan operator, sedangkan perubahan 3 mengikuti perubahan 2 hampir seketika.]
+**Perbandingan:** 
+Diagram hasil percobaan sesuai dengan prinsip handshaking empat fase secara teoretis. Perbedaannya terdapat pada waktu respons penerima yang bergantung pada operator karena tombol ACK ditekan secara manual. Pada percobaan, ACK naik pada 6782 ms atau 1051 ms setelah DATA VALID naik. DATA VALID turun pada timestamp yang sama dengan ACK naik karena kedua perubahan diproses dalam satu iterasi program. Selanjutnya, ACK turun pada 6784 ms sehingga seluruh tahapan handshaking berhasil diselesaikan.
 
 ### 7.2 Mengapa byte tidak boleh berubah selama VALID aktif
 
@@ -463,6 +504,8 @@ DATA VALID adalah janji pengirim bahwa nilai di bus sah dan stabil. Penerima bek
 - data yang diterima menjadi korup tanpa ada tanda kesalahan.
 
 Pada program, bus hanya ditulis di `startTransfer()`, sehingga selama WAIT_ACK dan WAIT_RELEASE byte dijamin tetap. Hal ini dibuktikan pada Skenario 2 dan Skenario 4: [ISI: kaitkan dengan pengamatan LED].
+
+Hal tersebut terlihat pada Skenario 2 ketika data A5H tetap berada dalam WAIT_ACK selama 1719 ms sebelum ACK diterima. Pada Skenario 4, ketika SEND ditekan kembali selama WAIT_ACK, program mengabaikan permintaan tersebut. Kedua kondisi menunjukkan bahwa program mempertahankan transaksi yang sedang berlangsung dan mencegah penimpaan byte.
 
 ### 7.3 Klasifikasi arah aliran bus DATA
 
@@ -488,6 +531,8 @@ Dengan demikian sistem ini lebih tepat disebut **transfer data satu arah dengan 
 4. kembali ke IDLE supaya sistem tidak macet;
 5. opsional: mencoba mengirim ulang byte yang sama. Pada program, `RETRY_ON_TIMEOUT = true` membuat byte yang gagal dikirim ulang pada SEND berikutnya.
 
+Pada percobaan Skenario 3, timeout terjadi karena tombol ACK sengaja tidak ditekan oleh operator. Akibatnya, pengirim tidak menerima konfirmasi dari penerima hingga batas waktu 3000 ms tercapai.
+
 ### 7.5 Handshaking dibandingkan mengirim terus-menerus tanpa konfirmasi
 
 > **Pertanyaan 5.** Bandingkan konsekuensi penggunaan handshaking dengan mengirim byte terus-menerus tanpa menunggu konfirmasi.
@@ -509,20 +554,21 @@ Handshaking mengorbankan sebagian kecepatan dan menambah jalur kendali, tetapi m
 ---
 
 ## 8. Simpulan
-1. Jalur data (D0–D7) membawa isi byte, sedangkan jalur kendali (DATA VALID dan ACK) mengoordinasikan waktu baca dan ganti data.
-2. Handshaking empat fase berhasil diimplementasikan: VALID naik, ACK naik, VALID turun, ACK turun, dan transaksi baru hanya dimulai setelah siklus selesai. [ISI: tegaskan dengan hasil Skenario 1 dan 5]
-3. Byte pada bus tetap stabil selama transaksi berjalan, termasuk saat penerima terlambat dan saat SEND ditekan berulang. [ISI: kaitkan dengan Skenario 2 dan 4]
-4. Timeout 3 detik mencegah sistem menunggu tanpa batas, dan transaksi gagal tidak pernah dilaporkan sebagai sukses. [ISI: kaitkan dengan Skenario 3]
-5. Bus DATA bersifat simplex; ACK hanyalah sinyal kendali sehingga tidak membuat sistem menjadi full duplex.
-6. Dari [ISI: jumlah] skenario uji, [ISI: jumlah] dinyatakan LULUS.
+1. Jalur data D0–D7 berfungsi membawa informasi berupa byte, sedangkan DATA VALID dan ACK berfungsi sebagai sinyal kendali untuk mengatur proses pengiriman dan penerimaan data.
+2. Mekanisme handshaking empat fase berhasil diimplementasikan. Hal ini dibuktikan pada Skenario 1 dan 5 melalui urutan DATA VALID naik, ACK naik, DATA VALID turun, dan ACK turun.
+3. Sistem mampu mempertahankan byte selama transaksi berlangsung. Hal ini dibuktikan melalui Skenario 2 dan 4, ketika pengiriman data tidak ditimpa oleh permintaan baru.
+4. Mekanisme timeout berhasil bekerja dengan batas waktu 3000 ms. Pada Skenario 3, transaksi dinyatakan gagal dan sistem kembali ke IDLE tanpa menghasilkan pesan SENT.
+5. Jalur DATA termasuk komunikasi simplex karena hanya mengalir dari pengirim menuju penerima. ACK merupakan umpan balik kendali dan tidak menjadikan jalur DATA full duplex.
+6. Dari lima skenario pengujian yang dilakukan, seluruhnya dinyatakan LULUS berdasarkan hasil pengujian dan log Serial Monitor.
 
 ---
 
 ## Lampiran
 
 ### Lampiran A — Tautan dan Berkas
-- Tautan proyek Wokwi: [ISI: https://wokwi.com/projects/........]
-- Source code berkomentar: `sketch.ino`
+- Tautan proyek Wokwi: https://wokwi.com/projects/483933420138893313
+- Source code berkomentar: [`sketch.ino`](https://github.com/SyaifulKaromah/Praktikum-ADP/blob/main/ADP-Modul%202/sketch.ino)
+- Diagram Rangkaian JSON: [`diagram.json`](https://github.com/SyaifulKaromah/Praktikum-ADP/blob/main/ADP-Modul%202/diagram.json)
 - Laporan PDF: `ADP_P2_Kelompok[isi].pdf`
 
 ### Lampiran B — Struktur Folder Pengumpulan
