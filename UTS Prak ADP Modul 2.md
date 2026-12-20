@@ -320,8 +320,9 @@ lepas ACK setelah VALID padam.
 
 **Status:** LULUS
 
-#### Video Pengujian Skenario 1-3: 
-[![YouTube Video](https://img.youtube.com/vi/M3m9PVGsp3E/maxresdefault.jpg)](https://youtu.be/M3m9PVGsp3E)
+### Video Pengujian Skenario 1-3: 
+https://github.com/user-attachments/assets/519dfd88-5b31-4b9c-9b7e-4ff4fd422b52
+
 
 ### 6.4 Skenario 4 — SEND ditekan saat WAIT_ACK
 
@@ -341,23 +342,41 @@ lepas ACK setelah VALID padam.
 
 **Status:** LULUS
 
+#### Video Pengujian Skenario 4: 
+https://github.com/user-attachments/assets/da1a538c-3ac9-4973-b869-fc182ca81013
+
 ### 6.5 Skenario 5 — ACK kembali tidak aktif, transaksi berikutnya
 
 **Yang diharapkan:** setelah ACK dilepas (fase 4), sistem kembali ke IDLE dan boleh memulai transaksi berikutnya.
 
 > **SLOT SS 11 — Transaksi berikutnya.** Log yang menunjukkan `ACK=0 (dilepas)` → `COMPLETE` → `IDLE`, lalu SEND baru yang memulai byte berikutnya.
 
-![Gambar 13. Skenario 5: transaksi berikutnya setelah ACK dilepas](gambar/11_t5_transaksi_berikutnya.png)
+<img width="1402" height="948" alt="image" src="https://github.com/user-attachments/assets/9f6751f9-b24e-4b24-806e-b7f35b33d966" />
+
 
 **Gambar 13.** Skenario 5: transaksi baru dimulai setelah siklus sebelumnya berakhir.
 
 ```
-[ISI: tempel baris log inti skenario 5]
+[24020 ms] STATE -> IDLE
+[64347 ms] SEND: kirim 0xF0H (11110000b) | VALID=1
+[64348 ms] STATE -> WAIT_ACK
+[65649 ms] ACK=1 diterima | VALID=0
+[65649 ms] STATE -> WAIT_RELEASE
+[65748 ms] ACK=0 (dilepas)
+[65748 ms] STATE -> COMPLETE
+[65748 ms] SENT: byte 0xF0H (11110000b) berhasil dikirim.
+[65753 ms] STATE -> IDLE
+[69597 ms] SEND: kirim 0x3CH (00111100b) | VALID=1
+[69598 ms] STATE -> WAIT_ACK
 ```
 
 **Pengamatan:** [ISI: byte berikutnya adalah ...; apakah transaksi baru hanya bisa dimulai setelah ACK dilepas?]
 
-**Status:** ☐ LULUS  ☐ GAGAL
+**Status:** LULUS
+
+#### Video Pengujian Skenario 5: 
+https://github.com/user-attachments/assets/3852a18d-7d23-4c95-8bbe-91a141c08e20
+
 
 ### 6.6 Rekap Hasil Pengujian
 
@@ -365,11 +384,11 @@ lepas ACK setelah VALID padam.
 
 | No | Kondisi pengujian | Perilaku yang diharapkan | Hasil / bukti | Status |
 |:---:|---|---|---|:---:|
-| 1 | Data 3CH; ACK segera | Byte diterima; VALID dan ACK menjalani empat fase | [ISI] (Gambar 5–6) | [LULUS/GAGAL] |
-| 2 | Data A5H; ACK terlambat ±2 dtk | Byte dan VALID tidak berubah selama menunggu | [ISI] (Gambar 7–9) | [LULUS/GAGAL] |
-| 3 | Data F0H; tidak ada ACK >3 dtk | Muncul TIMEOUT; transaksi tidak diklaim sukses | [ISI] (Gambar 10–11) | [LULUS/GAGAL] |
-| 4 | Tekan SEND saat WAIT_ACK | Tidak ada penimpaan byte yang sedang dikirim | [ISI] (Gambar 12) | [LULUS/GAGAL] |
-| 5 | ACK kembali tidak aktif | Sistem boleh memulai transaksi berikutnya | [ISI] (Gambar 13) | [LULUS/GAGAL] |
+| 1 | Data 3CH; ACK segera | Byte diterima; empat fase berjalan | ![Skenario 1](https://github.com/user-attachments/assets/72582dad-2229-4352-ba0d-378998d1948f) ![Log](https://github.com/user-attachments/assets/d4087744-5abb-4fe8-bc15-c75cd2cecbf5) | LULUS |
+| 2 | Data A5H; ACK terlambat ±2 dtk | Byte dan VALID tidak berubah | ![Awal](https://github.com/user-attachments/assets/a51bfcd9-49df-4d2b-8f59-73a72e5e5cef) ![Menunggu](https://github.com/user-attachments/assets/cfd3f05e-baff-492f-8d08-2e66bddb53d1) ![Log](https://github.com/user-attachments/assets/e15aad5d-42de-4bf8-a81d-eeecbf4b64c1) | LULUS |
+| 3 | Data F0H; tanpa ACK >3 dtk | TIMEOUT dan kembali IDLE | ![WAIT ACK](https://github.com/user-attachments/assets/a1518c53-3ee3-4595-aa1f-a51d6f72ca54) ![TIMEOUT](https://github.com/user-attachments/assets/67ffa3d8-57b9-458a-9e1b-88b214f8b806) | LULUS |
+| 4 | SEND saat WAIT_ACK | Byte tidak tertimpa | ![SEND diabaikan](https://github.com/user-attachments/assets/b6faabe8-d3fd-40b4-8125-6383aba5c8e9) | LULUS |
+| 5 | ACK kembali tidak aktif | Transaksi berikutnya dapat dimulai | ![Transaksi berikutnya](https://github.com/user-attachments/assets/9f6751f9-b24e-4b24-806e-b7f35b33d966) | LULUS |
 
 ### 6.7 Pengukuran Waktu dan Diagram Waktu Hasil Percobaan
 
