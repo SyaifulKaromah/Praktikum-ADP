@@ -236,14 +236,14 @@ Tombol ACK = simulasi manual penerima (bukan modul otomatis).
 Tekan SEND untuk mengirim. Tahan ACK setelah VALID menyala,
 lepas ACK setelah VALID padam.
 [12 ms] STATE -> IDLE
-[6865 ms] SEND: kirim 0x3CH (00111100b) | VALID=1
-[6866 ms] STATE -> WAIT_ACK
-[7983 ms] ACK=1 diterima | VALID=0
-[7983 ms] STATE -> WAIT_RELEASE
-[7984 ms] ACK=0 (dilepas)
-[7986 ms] STATE -> COMPLETE
-[7988 ms] SENT: byte 0x3CH (00111100b) berhasil dikirim.
-[7993 ms] STATE -> IDLE
+[5731 ms] SEND: kirim 0x3CH (00111100b) | VALID=1
+[5732 ms] STATE -> WAIT_ACK
+[6782 ms] ACK=1 diterima | VALID=0
+[6782 ms] STATE -> WAIT_RELEASE
+[6784 ms] ACK=0 (dilepas)
+[6786 ms] STATE -> COMPLETE
+[6788 ms] SENT: byte 0x3CH (00111100b) berhasil dikirim.
+[6793 ms] STATE -> IDLE
 ```
 
 **Pengamatan:** [ISI: apakah empat fase muncul berurutan? byte di LED sesuai 3CH? berapa ms respons ACK?]
@@ -256,29 +256,39 @@ lepas ACK setelah VALID padam.
 
 > **SLOT SS 5 — Awal menunggu.** LED data menunjukkan A5H dan VALID menyala, ACK belum ditekan (waktu simulasi dekat 0 detik setelah SEND).
 
-![Gambar 7. Skenario 2: awal menunggu](gambar/05_t2_awal.png)
+<img width="1401" height="942" alt="image" src="https://github.com/user-attachments/assets/a51bfcd9-49df-4d2b-8f59-73a72e5e5cef" />
+
 
 **Gambar 7.** Skenario 2: awal menunggu ACK.
 
 > **SLOT SS 6 — Saat menunggu (±2 detik).** Tangkapan layar setelah kira-kira 2 detik, ACK masih belum ditekan. LED data dan VALID harus tampil sama dengan SS 5.
 
-![Gambar 8. Skenario 2: kondisi tetap setelah ±2 detik](gambar/06_t2_menunggu.png)
+<img width="1410" height="943" alt="image" src="https://github.com/user-attachments/assets/cfd3f05e-baff-492f-8d08-2e66bddb53d1" />
+
 
 **Gambar 8.** Skenario 2: kondisi LED tidak berubah setelah ±2 detik menunggu.
 
 > **SLOT SS 7 — Log lengkap.**
 
-![Gambar 9. Skenario 2: log Serial Monitor](gambar/07_t2_log.png)
+<img width="1407" height="943" alt="image" src="https://github.com/user-attachments/assets/e15aad5d-42de-4bf8-a81d-eeecbf4b64c1" />
+
 
 **Gambar 9.** Skenario 2: log Serial Monitor.
 
 ```
-[ISI: tempel baris log inti skenario 2]
+[9964 ms] SEND: kirim 0xA5H (10100101b) | VALID=1
+[9965 ms] STATE -> WAIT_ACK
+[11683 ms] ACK=1 diterima | VALID=0
+[11683 ms] STATE -> WAIT_RELEASE
+[11684 ms] ACK=0 (dilepas)
+[11686 ms] STATE -> COMPLETE
+[11688 ms] SENT: byte 0xA5H (10100101b) berhasil dikirim.
+[11695 ms] STATE -> IDLE
 ```
 
 **Pengamatan:** [ISI: selisih waktu SEND ke ACK = ... ms; apakah ada perubahan LED selama menunggu?]
 
-**Status:** ☐ LULUS  ☐ GAGAL
+**Status:** LULUS
 
 ### 6.3 Skenario 3 — Data F0H, tanpa ACK lebih dari 3 detik
 
@@ -286,23 +296,32 @@ lepas ACK setelah VALID padam.
 
 > **SLOT SS 8 — Saat WAIT_ACK.** LED data F0H dan VALID menyala, ACK tidak ditekan.
 
-![Gambar 10. Skenario 3: menunggu ACK](gambar/08_t3_wait_ack.png)
+<img width="1397" height="942" alt="image" src="https://github.com/user-attachments/assets/a1518c53-3ee3-4595-aa1f-a51d6f72ca54" />
+
 
 **Gambar 10.** Skenario 3: menunggu ACK yang tidak kunjung datang.
 
 > **SLOT SS 9 — Log TIMEOUT.** Tangkapan layar Serial Monitor yang menampilkan `STATE -> TIMEOUT`, pesan `GAGAL`, dan kembali ke IDLE. Pastikan **tidak ada** baris `SENT` untuk transaksi ini.
 
-![Gambar 11. Skenario 3: log TIMEOUT](gambar/09_t3_timeout_log.png)
+<img width="1397" height="942" alt="image" src="https://github.com/user-attachments/assets/67ffa3d8-57b9-458a-9e1b-88b214f8b806" />
+
 
 **Gambar 11.** Skenario 3: log TIMEOUT.
 
 ```
-[ISI: tempel baris log inti skenario 3]
+[14498 ms] SEND: kirim 0xF0H (11110000b) | VALID=1
+[14499 ms] STATE -> WAIT_ACK
+[17498 ms] STATE -> TIMEOUT
+[17498 ms] GAGAL: tidak ada ACK dalam 3 detik untuk byte 0xF0H (11110000b). Transaksi TIDAK dianggap berhasil.
+[17504 ms] STATE -> IDLE
 ```
 
 **Pengamatan:** [ISI: selisih waktu SEND ke TIMEOUT = ... ms (harus ≈ 3000 ms); apa kondisi LED setelah timeout?]
 
-**Status:** ☐ LULUS  ☐ GAGAL
+**Status:** LULUS
+
+#### Video Pengujian Skenario 1-3: 
+<iframe width="560" height="315" src="https://youtu.be/M3m9PVGsp3E" ...></iframe>
 
 ### 6.4 Skenario 4 — SEND ditekan saat WAIT_ACK
 
@@ -310,17 +329,17 @@ lepas ACK setelah VALID padam.
 
 > **SLOT SS 10 — Log SEND diabaikan.** Tangkapan layar yang menampilkan pesan `SEND diabaikan: transaksi sedang berjalan (WAIT_ACK)` dan LED data yang tetap sama.
 
-![Gambar 12. Skenario 4: SEND diabaikan](gambar/10_t4_send_diabaikan.png)
-
-**Gambar 12.** Skenario 4: tekanan SEND saat WAIT_ACK diabaikan.
+<img width="1402" height="952" alt="image" src="https://github.com/user-attachments/assets/b6faabe8-d3fd-40b4-8125-6383aba5c8e9" />
 
 ```
-[ISI: tempel baris log inti skenario 4]
+[45777 ms] SEND: kirim 0xF0H (11110000b) | VALID=1
+[45778 ms] STATE -> WAIT_ACK
+[47344 ms] SEND diabaikan: transaksi sedang berjalan (WAIT_ACK).
 ```
 
 **Pengamatan:** [ISI: apakah byte di LED berubah? byte apa yang sedang dikirim?]
 
-**Status:** ☐ LULUS  ☐ GAGAL
+**Status:** LULUS
 
 ### 6.5 Skenario 5 — ACK kembali tidak aktif, transaksi berikutnya
 
